@@ -1,4 +1,4 @@
-local MAJOR,MINOR = "LibBagUtils-1.0", tonumber(("$Revision: 66 $"):match("%d+"))
+local MAJOR,MINOR = "LibBagUtils-1.0", tonumber(("$Revision: 67 $"):match("%d+"))
 local LibStub = _G.LibStub
 local lib = LibStub:NewLibrary(MAJOR,MINOR)
 
@@ -49,8 +49,10 @@ local GetContainerItemLink = _G.C_Container and _G.C_Container.GetContainerItemL
 local GetContainerItemInfo = _G.C_Container and _G.C_Container.GetContainerItemInfo or _G.GetContainerItemInfo
 local GetItemInfo = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
 local GetItemFamily = _G.C_Item and _G.C_Item.GetItemFamily or _G.GetItemFamily
-local NUM_BANKBAGSLOTS = _G.NUM_BANKBAGSLOTS or 7
-local NUM_BAG_SLOTS = _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS
+
+local InventoryConstants = Constants and Constants.InventoryConstants
+local NUM_BANKBAGSLOTS = (InventoryConstants and (InventoryConstants.NumCharacterBankSlots or InventoryConstants.NumBankBagSlots)) or _G.NUM_BANKBAGSLOTS
+
 local PickupContainerItem = _G.PickupContainerItem
 local CursorHasItem = _G.CursorHasItem
 local GetCursorInfo = _G.GetCursorInfo
@@ -87,13 +89,17 @@ local function IsForeverWow()
     return WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 end
 
+local NUM_BAG_SLOTS = IsForeverWow()
+    and _G.NUM_BAG_SLOTS
+    or (_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS or _G.NUM_BAG_SLOTS)
+
 -- GLOBALS: error, geterrorhandler, PickupContainerItem
 -- GLOBALS: CursorHasItem, ClearCursor, GetCursorInfo
 -- GLOBALS: DEFAULT_CHAT_FRAME, SELECTED_CHAT_FRAME
 
 local BACKPACK_CONTAINER = _G.BACKPACK_CONTAINER
 local KEYRING_CONTAINER
-if IsClassicWow() or IsTBCWow() or IsWrathWow() then
+if IsClassicWow() or IsTBCWow() or IsWrathWow() or IsForeverWow then
     KEYRING_CONTAINER = Enum.BagIndex.Keyring
 end
 
@@ -235,17 +241,17 @@ end
 
 
 local function myGetContainerNumFreeSlots(bag)
-if IsClassicWow() or IsTBCWow() or IsWrathWow() then
-    if bag==KEYRING_CONTAINER then
-        local free=0
-        for slot=1,GetContainerNumSlots(bag) do
-            if not GetContainerItemLink(bag,slot) then
-                free=free+1
+    if IsClassicWow() or IsTBCWow() or IsWrathWow() then
+        if bag==KEYRING_CONTAINER then
+            local free=0
+            for slot=1,GetContainerNumSlots(bag) do
+                if not GetContainerItemLink(bag,slot) then
+                    free=free+1
+                end
             end
+            return free,256
         end
-        return free,256
     end
-end
     return GetContainerNumFreeSlots(bag)
 end
 
@@ -314,7 +320,7 @@ for i=1,NUM_BAG_SLOTS do
     bags.BAGS[i]=i
 end
 bags.BAGS[BACKPACK_CONTAINER]=BACKPACK_CONTAINER
-if IsClassicWow() or IsTBCWow() or IsWrathWow() then
+if IsClassicWow() or IsTBCWow() or IsWrathWow() or IsForeverWow then
     bags.BAGS[KEYRING_CONTAINER]=KEYRING_CONTAINER
 end
 
