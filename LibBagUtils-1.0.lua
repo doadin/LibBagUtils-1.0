@@ -1,4 +1,4 @@
-local MAJOR,MINOR = "LibBagUtils-1.0", tonumber(("$Revision: 67 $"):match("%d+"))
+local MAJOR,MINOR = "LibBagUtils-1.0", tonumber(("$Revision: 68 $"):match("%d+"))
 local LibStub = _G.LibStub
 local lib = LibStub:NewLibrary(MAJOR,MINOR)
 
@@ -59,8 +59,6 @@ local GetCursorInfo = _G.GetCursorInfo
 local ClearCursor = _G.ClearCursor
 local geterrorhandler = _G.geterrorhandler
 
-local BANK_CONTAINER = _G.BANK_CONTAINER or 2
-
 local function IsClassicWow() --luacheck: ignore 212
     return WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
 end
@@ -112,6 +110,11 @@ if IsRetailWow() then
     IsReagentBankUnlocked = true
 end
 
+local BANK_CONTAINER = _G.BANK_CONTAINER or 2
+if IsForeverWow() then
+    BANK_CONTAINER = Enum.BagIndex.CharacterBankTab_1
+    REAGENT_CONTAINER = Enum.BagIndex.ReagentBag
+end
 
 -- no longer used: lib.frame = lib.frame or CreateFrame("frame", string.gsub(MAJOR,"[^%w]", "_").."_Frame")
 if lib.frame then
@@ -325,9 +328,16 @@ if IsClassicWow() or IsTBCWow() or IsWrathWow() or IsForeverWow then
 end
 
 -- Bank bags
-for i=NUM_BAG_SLOTS+1,NUM_BAG_SLOTS+NUM_BANKBAGSLOTS do
-    bags.BANK[i]=i
+if IsForeverWow() then
+    for i=BANK_CONTAINER+1,BANK_CONTAINER+NUM_BANKBAGSLOTS-1 do
+        bags.BANK[i]=i
+    end
+else
+    for i=NUM_BAG_SLOTS+1,NUM_BAG_SLOTS+NUM_BANKBAGSLOTS do
+        bags.BANK[i]=i
+    end
 end
+
 bags.BANK[BANK_CONTAINER]=BANK_CONTAINER
 
 -- Both
@@ -442,8 +452,14 @@ end
 -- Returns true if the given bag is a bank bag
 
 function lib:IsBank(bag, incReagentBank) --luacheck: ignore 212
-    return bag==BANK_CONTAINER or
-        (bag>=NUM_BAG_SLOTS+1 and bag<=NUM_BAG_SLOTS+NUM_BANKBAGSLOTS) or (incReagentBank and lib:IsReagentBank(bag))
+    local isBankBag
+    if IsForeverWow() then
+        isBankBag = bag>=BANK_CONTAINER and bag<BANK_CONTAINER+NUM_BANKBAGSLOTS
+    else--old logic
+        isBankBag = bag>=NUM_BAG_SLOTS+1 and bag<=NUM_BAG_SLOTS+NUM_BANKBAGSLOTS
+    end
+    return bag==BANK_CONTAINER or isBankBag
+         or (incReagentBank and lib:IsReagentBank(bag))
 end
 
 -----------------------------------------------------------------------
